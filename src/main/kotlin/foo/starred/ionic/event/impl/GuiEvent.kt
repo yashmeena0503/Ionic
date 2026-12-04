@@ -64,6 +64,13 @@ sealed class GuiEvent {
         }
     }
 
+    sealed class Click {
+        data class Slot(
+            val screen: AbstractContainerScreen<*>,
+            val index: Int
+        ) : IonicEvent(), KBusCancellableTrait
+    }
+
     sealed class Input {
         sealed class Key {
             data class Press(

@@ -10,6 +10,8 @@ import foo.starred.ionic.api.messaging.impl.MessagingAPI.displayAsMod
 import foo.starred.ionic.api.time.IonicScheduler
 import foo.starred.ionic.config.dsl.impl.category.ConfigCategory
 import foo.starred.ionic.event.impl.GuiEvent
+import foo.starred.ionic.event.impl.PacketEvent
+import foo.starred.ionic.event.impl.TickEvent
 import foo.starred.ionic.module.base.Module
 import foo.starred.kbus.extensions.runWhen
 import foo.starred.kontext.abstraction.gui.MinecraftGui
@@ -20,7 +22,12 @@ import foo.starred.kontext.api.item.extension.get
 import foo.starred.kontext.api.item.resolver.impl.SkyBlockEnchantKontextItemDataResolver
 import foo.starred.kontext.api.scheduling.scheduler.data.tasks.base.SchedulerTask
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.core.component.DataComponents
+import net.minecraft.network.chat.Component
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
 import net.minecraft.world.inventory.ContainerInput
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import kotlin.collections.singleOrNull
 
@@ -32,6 +39,7 @@ object AutoCombineBooks : Module(
     ConfigCategory.GENERAL
 ) {
     private val keybind by config.keybind("Toggle keybind")
+    private val menuButton by config.switch("Toggle anvil menu button", false).description("Creates a button in anvil menu, which does the same as Toggle keybind. So you don't have to assign a key for this!")
 
     private val delays by config.group("Delays", false)
     private val `delays$move` by delays.slider("Move delay", 4, 1, 10, "ticks")
@@ -41,6 +49,17 @@ object AutoCombineBooks : Module(
     private val open = Observable(false)
 
     private var task: SchedulerTask? = null
+
+    private fun icon() = ItemStack(Items.CRAFTER).apply {
+        set(DataComponents.CUSTOM_NAME, Component.literal("Auto combine books").withStyle { it.withItalic(false) })
+    }
+
+    private fun place() {
+        if (!menuButton) return
+
+        val slot = MinecraftGui.container?.menu?.slots?.getOrNull(36) ?: return
+        if (slot.item.item != Items.CRAFTER) slot.set(icon())
+    }
 
     init {
         command {
@@ -74,6 +93,17 @@ object AutoCombineBooks : Module(
             if (keybind.type != InputConstants.Type.MOUSE) return@on
             if (keybind.value != keyEvent.buttonInfo.button) return@on
 
+            combine()
+        }.runWhen(open)
+
+        on<PacketEvent.Process.Post> {
+            if (packet is ClientboundContainerSetSlotPacket || packet is ClientboundContainerSetContentPacket) place()
+        }.runWhen(open)
+
+        on<GuiEvent.Click.Slot> {
+            if (!menuButton || index != 36) return@on
+
+            cancel()
             combine()
         }.runWhen(open)
     }
