@@ -1,7 +1,6 @@
 name: Build and Notify
 on:
   push:
-    branches: ["master"]
     paths:
       - '.github/workflows/build.yml'
       - 'gradle/**'
