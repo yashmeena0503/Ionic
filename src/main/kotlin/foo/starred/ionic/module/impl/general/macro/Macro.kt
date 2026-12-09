@@ -1,7 +1,6 @@
 package foo.starred.ionic.module.impl.general.macro
 
 import com.mojang.blaze3d.platform.InputConstants
-import com.mojang.serialization.Codec
 import foo.starred.ionic.annotation.impl.LoadableIonicModule
 import foo.starred.ionic.api.command.command
 import foo.starred.ionic.api.messaging.impl.MessagingAPI.displayAsMod
@@ -24,8 +23,8 @@ object Macro : Module(
     private val stopRecordingKey by config.keybind("Stop recording key", InputConstants.KEY_F8)
 
     private val recordings = JsonStore("features/MacroRecordings")
-        .mutableMap("recordings", Codec.STRING, Action.CODEC.listOf())
-    private val recording: String? = null // non-null = recording, value = save name
+        // .mutableMap("recordings", Codec.STRING, Action.CODEC.listOf())
+    private var recording: String? = null // non-null = recording, value = save name
     private val actions = mutableListOf<Action>()
 
     private val recordingLabel by config.hud("Recording label") {
@@ -42,6 +41,13 @@ object Macro : Module(
     }
 
     init {
+        fun stopRecording() {
+            val name = recording ?: return
+            // recordings.update { put(name, actions.toList()) }
+            recording = null
+            "Saved <aqua>$name <gray>(${actions.size} actions)".displayAsMod()
+        }
+
         command {
             "macro" / "record" / string("name") {
                 if (!enabled) return@string "Enable Macro!".displayAsMod()
@@ -50,7 +56,6 @@ object Macro : Module(
                 actions.clear()
                 recording = name
                 "Recording <aqua>$name<gray>. Press the stop key to save.".displayAsMod()
-                MacroRecorderGui.open()
             }
 
             on<InputEvent.Keyboard.Press> {
@@ -61,15 +66,9 @@ object Macro : Module(
 
             on<PacketEvent.Send, ServerboundChatPacket> {
                 if (recording == null) return@on
-                actions += Chat(message())
+                // actions += Chat(message())
+                message().displayAsMod()
             }
-        }
-
-        private fun stopRecording() {
-            val name = recording ?: return
-            recordings.update { put(name, actions.toList()) }
-            recording = null
-            "Saved <aqua>$name <gray>(${actions.size} actions)".displayAsMod()
         }
     }
 }

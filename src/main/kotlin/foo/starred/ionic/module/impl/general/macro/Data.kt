@@ -34,8 +34,3 @@ data class Node(
     val params: Map<String, JsonElement>,
     val x: Float, val y: Float,
 )
-
-data class Macro(
-    val name: String,
-    val nodes: List<Node>,
-)
