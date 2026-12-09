@@ -1,6 +1,7 @@
 package foo.starred.ionic.module.impl.general.macro
 
 import com.mojang.blaze3d.platform.InputConstants
+import com.mojang.serialization.Codec
 import foo.starred.ionic.annotation.impl.LoadableIonicModule
 import foo.starred.ionic.api.command.command
 import foo.starred.ionic.api.messaging.impl.MessagingAPI.displayAsMod
@@ -12,6 +13,7 @@ import foo.starred.ionic.event.impl.PacketEvent
 import foo.starred.ionic.module.base.Module
 import foo.starred.kontext.abstraction.text.measurer.MinecraftFontMeasurer
 import foo.starred.kontext.abstraction.text.renderer.MinecraftFontRenderer
+import foo.starred.kontext.api.storage.impl.generic.extension.mutableMap
 import net.minecraft.network.protocol.game.ServerboundChatPacket
 
 @LoadableIonicModule
@@ -23,7 +25,7 @@ object Macro : Module(
     private val stopRecordingKey by config.keybind("Stop recording key", InputConstants.KEY_F8)
 
     private val recordings = JsonStore("features/MacroRecordings")
-        // .mutableMap("recordings", Codec.STRING, Action.CODEC.listOf())
+        .mutableMap("recordings", Codec.STRING, Action.CODEC.listOf())
     private var recording: String? = null // non-null = recording, value = save name
     private val actions = mutableListOf<Action>()
 
@@ -43,7 +45,7 @@ object Macro : Module(
     init {
         fun stopRecording() {
             val name = recording ?: return
-            // recordings.update { put(name, actions.toList()) }
+            recordings.update { put(name, actions.toList()) }
             recording = null
             "Saved <aqua>$name <gray>(${actions.size} actions)".displayAsMod()
         }
@@ -66,8 +68,7 @@ object Macro : Module(
 
             on<PacketEvent.Send, ServerboundChatPacket> {
                 if (recording == null) return@on
-                // actions += Chat(message())
-                message().displayAsMod()
+                actions += Chat(message())
             }
         }
     }
